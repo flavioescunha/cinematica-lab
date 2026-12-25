@@ -51,13 +51,16 @@ A versão atual conta com um painel lateral de configuração, no qual o usuári
 - quantidade de frames antes e depois do frame central;
 - pontos usados para calibração espacial;
 - distância real conhecida;
-- origem do sistema cartesiano;
-- ponto do quadrante positivo;
-- frames de referência temporal;
+- origem do sistema cartesiano (`O`);
+- ponto na direção e sentido positivo do eixo X (`Eixo X (+)`, marcador `X+`);
+- frames de referência temporal (somente leitura, definidos pelo botão `📍 Atual`);
 - tempos reais associados aos frames;
-- parâmetros de correção de paralaxe.
+- parâmetros de correção de paralaxe;
+- controle de densidade da grade azul (`-` e `+`, habilitado após o processamento).
 
-Após o processamento, o painel de configuração é bloqueado para preservar os parâmetros usados na análise.
+O painel possui **barra de rolagem vertical** (com suporte à roda do mouse) para uso em telas menores. Os campos numéricos aceitam tanto vírgula (`,`) quanto ponto (`.`), e o programa verifica se há campos em branco antes de processar.
+
+Após o processamento, o painel de configuração é bloqueado para preservar os parâmetros usados na análise (permanecendo ativos apenas os controles de densidade da grade e a exportação).
 
 ---
 
@@ -96,17 +99,31 @@ pixels_por_unidade = distância_pixels / distância_real
 
 ## Sistema cartesiano configurável
 
-O usuário define:
+O usuário define dois pontos com o botão `🎯`:
 
-1. a origem do sistema cartesiano;
-2. um ponto no quadrante positivo.
+1. a **origem** do sistema cartesiano (`O`);
+2. um ponto na **direção e sentido positivo do eixo X** (`Eixo X (+)`, marcador `X+`).
 
-A partir desses dois pontos, o programa determina automaticamente o sentido positivo dos eixos `x` e `y`.
+A partir desses dois pontos, o programa calcula uma base ortonormal rotacionada:
+
+```text
+ux = (px - x0) / norm
+uy = (py - y0) / norm
+vetor_x = (ux, uy)
+vetor_y = (uy, -ux)
+```
+
+Dessa forma, o sistema de eixos pode ficar **inclinado em relação à tela** para compensar uma câmera desalinhada, mantendo os eixos `x` e `y` perpendiculares entre si. As coordenadas de qualquer pixel são calculadas por projeção vetorial (produto escalar):
+
+```text
+x = ((dx · ux) + (dy · uy)) / pixels_por_unidade
+y = ((dx · vx) + (dy · vy)) / pixels_por_unidade
+```
 
 O sistema é usado para:
 
-- desenhar os eixos cartesianos;
-- gerar o quadriculado;
+- desenhar os eixos cartesianos rotacionados;
+- gerar o quadriculado azul inclinado;
 - calcular as coordenadas dos pontos marcados;
 - exibir as coordenadas do mouse no rodapé do programa.
 
@@ -142,14 +159,22 @@ O programa permite aplicar uma correção de paralaxe considerando a geometria e
 O painel inclui os campos:
 
 ```text
-D = distância da câmera até a gradação
-d = distância do objeto até a gradação
+Distância câmera D (cm) = distância da câmera até a fita métrica/escala
+Distância objeto d (cm) = distância do objeto até a fita métrica/escala
 ```
+
+com as condições `D > 0` e `0 <= d < D`.
 
 O fator usado é:
 
 ```text
 fator_paralaxe = (D - d) / D
+```
+
+e a escala espacial corrigida passa a ser:
+
+```text
+pixels_por_unidade_corrigido = pixels_por_unidade / fator_paralaxe
 ```
 
 Esse fator é incorporado à escala espacial, afetando:
@@ -165,12 +190,14 @@ Esse fator é incorporado à escala espacial, afetando:
 
 Após o processamento, os frames são exportados com:
 
-- quadriculado azul;
+- quadriculado azul alinhado à orientação do sistema cartesiano;
 - eixos cartesianos pretos;
-- origem marcada;
+- origem marcada (`0`);
 - numeração dos eixos de 5 em 5 unidades;
 - pequenas marcas pretas nos valores numerados;
-- cronômetro no canto inferior esquerdo.
+- cronômetro no canto inferior esquerdo (com vírgula como separador decimal).
+
+A **densidade da grade azul** (em múltiplos inteiros de `1 cm`: `1, 2, 3, 4, 5 cm...`) pode ser ajustada após o processamento pelos botões **`-`** e **`+`** abaixo de **Processar frames**. Os quadros exibidos e exportados são atualizados automaticamente sem precisar reprocessar o vídeo.
 
 A espessura do quadriculado pode ser ajustada diretamente no início do arquivo `.py`:
 
@@ -208,9 +235,9 @@ Para cada clique, o programa registra:
 
 A marcação aparece na imagem com:
 
-- uma bolinha branca;
+- uma bolinha branca com contorno preto;
 - texto branco contornado de preto;
-- coordenadas no formato `(t, x, y)`.
+- coordenadas no formato `(t, x, y)` com vírgula como separador decimal.
 
 Se o usuário clicar novamente no mesmo frame, a marcação anterior é substituída pela nova.
 
@@ -226,14 +253,13 @@ Os frames processados são exportados automaticamente para uma pasta com nome ba
 Experimento de AAAA-MM-DD HH-MM
 ```
 
-Os arquivos seguem o padrão:
+Os arquivos seguem o índice original de cada frame no vídeo:
 
 ```text
-Frame_0000.jpg
-Frame_0001.jpg
-Frame_0002.jpg
-...
+Frame_XXXX.jpg
 ```
+
+por exemplo: `Frame_0120.jpg`, `Frame_0121.jpg`, `Frame_0122.jpg`...
 
 Após marcar pontos manualmente nos frames, o usuário pode clicar em:
 
@@ -270,13 +296,13 @@ datetime
 Clone o repositório:
 
 ```bash
-git clone https://github.com/seu-usuario/seu-repositorio.git
+git clone https://github.com/flavioescunha/cinematica-lab.git
 ```
 
 Entre na pasta do projeto:
 
 ```bash
-cd seu-repositorio
+cd cinematica-lab
 ```
 
 Instale as dependências necessárias:
@@ -305,19 +331,20 @@ Caso o nome do arquivo seja diferente, use o nome correspondente ao arquivo `.py
 
 1. Clique em **Selecionar vídeo**.
 2. Use o controle deslizante ou as setas para navegar pelos frames.
-3. Defina o **frame central**.
+3. Defina o **frame central** clicando em **`📍 Atual`** (campo somente leitura).
 4. Defina a quantidade de frames antes/depois.
-5. Marque os dois pontos da escala espacial.
-6. Informe a distância real conhecida.
-7. Informe os parâmetros de paralaxe `D` e `d`.
-8. Defina a origem do sistema cartesiano.
-9. Defina um ponto no quadrante positivo.
-10. Defina o frame de `t0` e seu tempo real.
-11. Defina o frame de `tf` e seu tempo real.
-12. Clique em **Processar frames**.
-13. Navegue pelos frames processados.
-14. Clique no objeto em cada frame para registrar `(t, x, y)`.
-15. Clique em **Exportar resultados** para salvar as marcações.
+5. Marque os dois pontos da escala espacial com **`🎯`**.
+6. Informe a distância real conhecida (em `cm`; aceita `,` ou `.`).
+7. Informe os parâmetros de paralaxe `D` e `d` (em `cm`, com `D > 0` e `0 <= d < D`).
+8. Defina a **origem** (`O`) do sistema cartesiano com **`🎯`**.
+9. Defina um ponto na direção e sentido positivo do **Eixo X (+)** com **`🎯`**.
+10. Defina o frame de `t0` com **`📍 Atual`** e informe seu tempo real em segundos.
+11. Defina o frame de `tf` com **`📍 Atual`** e informe seu tempo real em segundos.
+12. Clique em **Processar frames** (todos os campos precisam estar preenchidos).
+13. Se desejar, ajuste a **Densidade grade (cm)** usando os botões **`-`** e **`+`**.
+14. Navegue pelos frames processados com as setas.
+15. Clique no objeto em cada frame para registrar `(t, x, y)`.
+16. Clique em **Exportar resultados** para atualizar os arquivos com as marcações.
 
 ---
 
@@ -328,9 +355,10 @@ Um exemplo simples de organização do repositório:
 ```text
 cinematica-lab/
 │
+├── cinematica_lab_2.py
 ├── cinematica_lab_3.py
-├── README.md
-└── LICENSE
+├── Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf
+└── README.md
 ```
 
 Após a execução, o programa criará automaticamente pastas de saída como:
@@ -402,15 +430,17 @@ Projeto em desenvolvimento ativo.
 Funcionalidades já implementadas:
 
 - importação de vídeo;
-- navegação por frames;
-- painel lateral de configuração;
-- calibração espacial;
-- calibração temporal;
-- correção de paralaxe;
-- quadriculado cartesiano;
+- navegação por frames (setas e controle deslizante);
+- painel lateral de configuração rolável;
+- campos de frame somente leitura (`📍 Atual`) e validação de campos em branco;
+- calibração espacial (aceita `,` ou `.`);
+- calibração temporal por dois frames de referência (`t0` e `tf`);
+- correção de paralaxe `(D - d) / D`;
+- sistema cartesiano rotacionado (`Origem` + `Eixo X (+)`) e grade azul inclinada;
+- ajuste dinâmico da densidade da grade (`-` e `+`);
 - lupa de precisão;
-- marcação manual de pontos;
-- exportação dos frames processados.
+- marcação manual de pontos `(t, x, y)`;
+- exportação automática e atualização manual dos frames processados.
 
 Possíveis melhorias futuras:
 
