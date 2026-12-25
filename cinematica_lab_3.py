@@ -49,11 +49,13 @@ class LaboratorioApp:
         # Parâmetros do sistema cartesiano/escala
         self.pixels_por_unidade = None
         self.origem_sistema = None
-        self.sinal_x = 1
-        self.sinal_y = 1
+        self.vetor_x = (1.0, 0.0)
+        self.vetor_y = (0.0, -1.0)
 
         # Frames processados
         self.frames_processados = []
+        self.frames_brutos = []
+        self.passo_grade = 1
         self.indice_frame_processado = 0
 
         # Marcações feitas no modo VISUALIZANDO
@@ -99,14 +101,14 @@ class LaboratorioApp:
             bg="#e6e6e6",
             highlightthickness=0
         )
-        self.canvas_controles.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
         self.scrollbar_controles = tk.Scrollbar(
             self.painel_esquerdo,
             orient=tk.VERTICAL,
             command=self.canvas_controles.yview
         )
         self.scrollbar_controles.pack(side=tk.RIGHT, fill=tk.Y)
+
+        self.canvas_controles.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         self.canvas_controles.configure(
             yscrollcommand=self.scrollbar_controles.set
@@ -185,38 +187,11 @@ class LaboratorioApp:
             width=largura_canvas
         )
 
-
-    def ativar_rolagem_mouse(self, event=None):
-        self.canvas_controles.bind_all(
-            "<MouseWheel>",
-            self.rolar_painel_controles
-        )
-
-
-    def desativar_rolagem_mouse(self, event=None):
-        self.canvas_controles.unbind_all("<MouseWheel>")
-
-
-    def rolar_painel_controles(self, event):
-        self.canvas_controles.yview_scroll(
-            int(-1 * (event.delta / 120)),
-            "units"
-        )
-    def ajustar_largura_frame_controles(self, event=None):
-        largura_canvas = event.width
-        self.canvas_controles.itemconfig(
-            self.janela_frame_controles,
-            width=largura_canvas
-        )
-
-
     def ativar_rolagem_mouse(self, event=None):
         self.canvas_controles.bind_all("<MouseWheel>", self.rolar_painel_controles)
 
-
     def desativar_rolagem_mouse(self, event=None):
         self.canvas_controles.unbind_all("<MouseWheel>")
-
 
     def rolar_painel_controles(self, event):
         self.canvas_controles.yview_scroll(
@@ -301,7 +276,7 @@ class LaboratorioApp:
         self.var_ponto_escala_1 = tk.StringVar(value="não definido")
         self.var_ponto_escala_2 = tk.StringVar(value="não definido")
         self.var_origem = tk.StringVar(value="não definido")
-        self.var_quadrante = tk.StringVar(value="não definido")
+        self.var_ponto_x = tk.StringVar(value="não definido")
 
         self.criar_separador("Extração")
         self.criar_linha_frame_central()
@@ -318,7 +293,7 @@ class LaboratorioApp:
 
         self.criar_separador("Sistema cartesiano")
         self.criar_linha_ponto("Origem:", self.var_origem, "ORIGEM")
-        self.criar_linha_ponto("Quadrante +:", self.var_quadrante, "QUADRANTE")
+        self.criar_linha_ponto("Eixo X (+):", self.var_ponto_x, "EIXO_X")
 
         self.criar_separador("Tempo")
         self.criar_linha_frame_tempo("t0", self.var_t0_frame, self.var_t0_tempo, "T0")
@@ -334,6 +309,22 @@ class LaboratorioApp:
         )
         self.btn_processar.pack(fill=tk.X, pady=(8, 3))
         self.widgets_configuracao.append(self.btn_processar)
+
+        self.frame_densidade = tk.Frame(self.frame_controles, bg="#e6e6e6")
+        self.frame_densidade.pack(fill=tk.X, pady=2)
+        
+        lbl_dens = tk.Label(self.frame_densidade, text="Densidade grade (cm):", bg="#e6e6e6")
+        lbl_dens.pack(side=tk.LEFT)
+        
+        self.btn_menos_grade = tk.Button(self.frame_densidade, text="-", width=3, command=self.diminuir_grade, state=tk.DISABLED)
+        self.btn_menos_grade.pack(side=tk.LEFT, padx=2)
+        
+        self.var_passo_grade = tk.StringVar(value="1")
+        lbl_val_grade = tk.Label(self.frame_densidade, textvariable=self.var_passo_grade, bg="#e6e6e6", width=3)
+        lbl_val_grade.pack(side=tk.LEFT)
+        
+        self.btn_mais_grade = tk.Button(self.frame_densidade, text="+", width=3, command=self.aumentar_grade, state=tk.DISABLED)
+        self.btn_mais_grade.pack(side=tk.LEFT, padx=2)
 
     def criar_separador(self, texto):
         lbl = tk.Label(
@@ -501,10 +492,17 @@ class LaboratorioApp:
 
         self.pixels_por_unidade = None
         self.origem_sistema = None
-        self.sinal_x = 1
-        self.sinal_y = 1
+        self.vetor_x = (1.0, 0.0)
+        self.vetor_y = (0.0, -1.0)
 
         self.frames_processados = []
+        self.frames_brutos = []
+        self.passo_grade = 1
+        if hasattr(self, 'var_passo_grade'):
+            self.var_passo_grade.set("1")
+        if hasattr(self, 'btn_menos_grade'):
+            self.btn_menos_grade.config(state=tk.DISABLED)
+            self.btn_mais_grade.config(state=tk.DISABLED)
         self.indice_frame_processado = 0
         self.marcacoes_frames = {}
 
@@ -630,7 +628,7 @@ class LaboratorioApp:
             "ESCALA_1": "Clique na imagem para definir o ponto 1 da escala.",
             "ESCALA_2": "Clique na imagem para definir o ponto 2 da escala.",
             "ORIGEM": "Clique na imagem para definir a origem do sistema cartesiano.",
-            "QUADRANTE": "Clique na imagem para definir um ponto no quadrante positivo."
+            "EIXO_X": "Clique na imagem para definir a direção e o sentido do eixo X."
         }
 
         self.lbl_instrucao.config(
@@ -647,7 +645,7 @@ class LaboratorioApp:
         self.var_ponto_escala_1.set(fmt(self.pontos_escala[0]))
         self.var_ponto_escala_2.set(fmt(self.pontos_escala[1]))
         self.var_origem.set(fmt(self.pontos_sistema[0]))
-        self.var_quadrante.set(fmt(self.pontos_sistema[1]))
+        self.var_ponto_x.set(fmt(self.pontos_sistema[1]))
 
     # ============================================================
     # EXIBIÇÃO
@@ -723,11 +721,11 @@ class LaboratorioApp:
                 cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2, cv2.LINE_AA
             )
 
-        q1 = self.pontos_sistema[1]
-        if q1 is not None:
-            cv2.circle(frame, q1, 6, (0, 255, 0), -1)
+        px = self.pontos_sistema[1]
+        if px is not None:
+            cv2.circle(frame, px, 6, (0, 255, 0), -1)
             cv2.putText(
-                frame, "Q+", (q1[0] + 8, q1[1] - 8),
+                frame, "X+", (px[0] + 8, px[1] - 8),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2, cv2.LINE_AA
             )
 
@@ -773,7 +771,7 @@ class LaboratorioApp:
             elif self.modo_captura_config == "ORIGEM":
                 self.pontos_sistema[0] = ponto
 
-            elif self.modo_captura_config == "QUADRANTE":
+            elif self.modo_captura_config == "EIXO_X":
                 self.pontos_sistema[1] = ponto
 
             else:
@@ -803,9 +801,14 @@ class LaboratorioApp:
             return None
 
         x0, y0 = self.origem_sistema
+        dx = x_pixel - x0
+        dy = y_pixel - y0
 
-        x_coord = ((x_pixel - x0) / self.pixels_por_unidade) * self.sinal_x
-        y_coord = ((y_pixel - y0) / self.pixels_por_unidade) * self.sinal_y
+        ux, uy = self.vetor_x
+        vx, vy = self.vetor_y
+
+        x_coord = (dx * ux + dy * uy) / self.pixels_por_unidade
+        y_coord = (dx * vx + dy * vy) / self.pixels_por_unidade
 
         return x_coord, y_coord
 
@@ -949,7 +952,7 @@ class LaboratorioApp:
             espessura_contorno=4
         )
 
-    def desenhar_grade_cartesiana(self, frame, origem, sinal_x, sinal_y, pixels_por_unidade):
+    def desenhar_grade_cartesiana(self, frame, origem, vetor_x, vetor_y, pixels_por_unidade, passo_grade=1):
         alt, larg, _ = frame.shape
 
         azul = (255, 0, 0)
@@ -960,92 +963,68 @@ class LaboratorioApp:
         tamanho_traco = 6
 
         x0, y0 = origem
+        ux, uy = vetor_x
+        vx, vy = vetor_y
 
-        k = 1
-        while True:
-            x = x0 + k * sinal_x * pixels_por_unidade
-            if not (0 <= x < larg):
-                break
-            x_int = int(round(x))
-            cv2.line(frame, (x_int, 0), (x_int, alt), azul, espessura_grade)
+        diagonal = math.hypot(larg, alt)
+        max_k = int(diagonal / pixels_por_unidade) + 2
+        linha_len = int(diagonal) + 100
 
+        def draw_line(p_center, d_vec, color, thickness):
+            px, py = p_center
+            dx, dy = d_vec
+            pt1 = (int(px - dx * linha_len), int(py - dy * linha_len))
+            pt2 = (int(px + dx * linha_len), int(py + dy * linha_len))
+            cv2.line(frame, pt1, pt2, color, thickness)
+
+        # Desenhar eixos
+        draw_line((x0, y0), vetor_x, preto, espessura_eixos)
+        draw_line((x0, y0), vetor_y, preto, espessura_eixos)
+
+        for k in range(-max_k, max_k + 1):
+            if k == 0: continue
+            
+            # Grade paralela ao eixo Y (marcações no eixo X)
+            if k % passo_grade == 0:
+                px = x0 + k * pixels_por_unidade * ux
+                py = y0 + k * pixels_por_unidade * uy
+                draw_line((px, py), vetor_y, azul, espessura_grade)
+            
             if k % 5 == 0:
-                if 0 <= y0 < alt:
-                    cv2.line(frame, (x_int, y0 - tamanho_traco), (x_int, y0 + tamanho_traco), preto, 2)
-
-                y_texto = y0 - 8 if y0 > 20 else y0 + 18
+                px = x0 + k * pixels_por_unidade * ux
+                py = y0 + k * pixels_por_unidade * uy
+                pt1 = (int(px - vx * tamanho_traco), int(py - vy * tamanho_traco))
+                pt2 = (int(px + vx * tamanho_traco), int(py + vy * tamanho_traco))
+                cv2.line(frame, pt1, pt2, preto, 2)
+                tx = int(px - vx * 15 - 10)
+                ty = int(py - vy * 15 + 10)
                 self.escrever_texto_contornado(
-                    frame, str(k), (x_int + 2, int(y_texto)),
+                    frame, str(k), (tx, ty),
                     escala=0.45, cor_texto=preto
                 )
-            k += 1
 
-        k = 1
-        while True:
-            x = x0 - k * sinal_x * pixels_por_unidade
-            if not (0 <= x < larg):
-                break
-            x_int = int(round(x))
-            cv2.line(frame, (x_int, 0), (x_int, alt), azul, espessura_grade)
-
+            # Grade paralela ao eixo X (marcações no eixo Y)
+            if k % passo_grade == 0:
+                px_y = x0 + k * pixels_por_unidade * vx
+                py_y = y0 + k * pixels_por_unidade * vy
+                draw_line((px_y, py_y), vetor_x, azul, espessura_grade)
+            
             if k % 5 == 0:
-                if 0 <= y0 < alt:
-                    cv2.line(frame, (x_int, y0 - tamanho_traco), (x_int, y0 + tamanho_traco), preto, 2)
-
-                y_texto = y0 - 8 if y0 > 20 else y0 + 18
+                px_y = x0 + k * pixels_por_unidade * vx
+                py_y = y0 + k * pixels_por_unidade * vy
+                pt1 = (int(px_y - ux * tamanho_traco), int(py_y - uy * tamanho_traco))
+                pt2 = (int(px_y + ux * tamanho_traco), int(py_y + uy * tamanho_traco))
+                cv2.line(frame, pt1, pt2, preto, 2)
+                tx = int(px_y - ux * 20 - 10)
+                ty = int(py_y - uy * 20 + 10)
                 self.escrever_texto_contornado(
-                    frame, str(-k), (x_int + 2, int(y_texto)),
+                    frame, str(k), (tx, ty),
                     escala=0.45, cor_texto=preto
                 )
-            k += 1
 
-        k = 1
-        while True:
-            y = y0 + k * sinal_y * pixels_por_unidade
-            if not (0 <= y < alt):
-                break
-            y_int = int(round(y))
-            cv2.line(frame, (0, y_int), (larg, y_int), azul, espessura_grade)
-
-            if k % 5 == 0:
-                if 0 <= x0 < larg:
-                    cv2.line(frame, (x0 - tamanho_traco, y_int), (x0 + tamanho_traco, y_int), preto, 2)
-
-                x_texto = x0 + 6 if x0 < larg - 50 else x0 - 35
-                self.escrever_texto_contornado(
-                    frame, str(k), (int(x_texto), y_int - 3),
-                    escala=0.45, cor_texto=preto
-                )
-            k += 1
-
-        k = 1
-        while True:
-            y = y0 - k * sinal_y * pixels_por_unidade
-            if not (0 <= y < alt):
-                break
-            y_int = int(round(y))
-            cv2.line(frame, (0, y_int), (larg, y_int), azul, espessura_grade)
-
-            if k % 5 == 0:
-                if 0 <= x0 < larg:
-                    cv2.line(frame, (x0 - tamanho_traco, y_int), (x0 + tamanho_traco, y_int), preto, 2)
-
-                x_texto = x0 + 6 if x0 < larg - 50 else x0 - 35
-                self.escrever_texto_contornado(
-                    frame, str(-k), (int(x_texto), y_int - 3),
-                    escala=0.45, cor_texto=preto
-                )
-            k += 1
-
-        if 0 <= x0 < larg:
-            cv2.line(frame, (x0, 0), (x0, alt), preto, espessura_eixos)
-
-        if 0 <= y0 < alt:
-            cv2.line(frame, (0, y0), (larg, y0), preto, espessura_eixos)
-
-        cv2.circle(frame, (x0, y0), 5, preto, -1)
+        cv2.circle(frame, (int(x0), int(y0)), 5, preto, -1)
         self.escrever_texto_contornado(
-            frame, "0", (x0 + 6, y0 - 6),
+            frame, "0", (int(x0) + 6, int(y0) - 6),
             escala=0.5, cor_texto=preto
         )
 
@@ -1144,6 +1123,43 @@ class LaboratorioApp:
     # PROCESSAMENTO
     # ============================================================
 
+    def aplicar_grade(self):
+        self.frames_processados = []
+        for f, frame_bruto in self.frames_brutos:
+            frame = frame_bruto.copy()
+            self.desenhar_grade_cartesiana(
+                frame=frame,
+                origem=self.origem_sistema,
+                vetor_x=self.vetor_x,
+                vetor_y=self.vetor_y,
+                pixels_por_unidade=self.pixels_por_unidade,
+                passo_grade=self.passo_grade
+            )
+            tempo_seg = self.obter_tempo_do_frame(f)
+            self.desenhar_cronometro(frame, tempo_seg)
+            self.frames_processados.append((f, frame))
+            
+        self.mostrar_frame()
+
+    def aumentar_grade(self):
+        self.passo_grade += 1
+        self.var_passo_grade.set(str(self.passo_grade))
+        self.lbl_instrucao.config(text="Atualizando grade...", fg="blue")
+        self.root.update()
+        self.aplicar_grade()
+        self.exportar_resultados(silencioso=True)
+        self.lbl_instrucao.config(text="Grade atualizada.", fg="green")
+
+    def diminuir_grade(self):
+        if self.passo_grade > 1:
+            self.passo_grade -= 1
+            self.var_passo_grade.set(str(self.passo_grade))
+            self.lbl_instrucao.config(text="Atualizando grade...", fg="blue")
+            self.root.update()
+            self.aplicar_grade()
+            self.exportar_resultados(silencioso=True)
+            self.lbl_instrucao.config(text="Grade atualizada.", fg="green")
+
     def processar_analise(self):
         if self.cap is None:
             messagebox.showerror("Erro", "Selecione um vídeo primeiro.")
@@ -1188,7 +1204,7 @@ class LaboratorioApp:
             return
 
         if self.pontos_sistema[0] is None or self.pontos_sistema[1] is None:
-            messagebox.showerror("Erro", "Defina a origem e o ponto do quadrante positivo.")
+            messagebox.showerror("Erro", "Defina a origem e o ponto do eixo X.")
             return
 
         try:
@@ -1238,18 +1254,24 @@ class LaboratorioApp:
             return
 
         origem = self.pontos_sistema[0]
-        ponto_q1 = self.pontos_sistema[1]
+        ponto_x = self.pontos_sistema[1]
 
-        if ponto_q1[0] == origem[0] or ponto_q1[1] == origem[1]:
+        dx_x = ponto_x[0] - origem[0]
+        dy_x = ponto_x[1] - origem[1]
+        norm = math.hypot(dx_x, dy_x)
+
+        if norm == 0:
             messagebox.showerror(
                 "Erro",
-                "O ponto do quadrante positivo não pode estar alinhado horizontalmente ou verticalmente com a origem."
+                "O ponto do eixo X não pode coincidir com a origem."
             )
             return
 
+        ux = dx_x / norm
+        uy = dy_x / norm
 
-        sinal_x = 1 if ponto_q1[0] > origem[0] else -1
-        sinal_y = 1 if ponto_q1[1] > origem[1] else -1
+        vetor_x = (ux, uy)
+        vetor_y = (uy, -ux)
 
         # =========================
         # Correção de paralaxe
@@ -1280,8 +1302,8 @@ class LaboratorioApp:
         # Escala espacial corrigida pela paralaxe
         self.pixels_por_unidade = pixels_por_unidade / self.fator_paralaxe
         self.origem_sistema = origem
-        self.sinal_x = sinal_x
-        self.sinal_y = sinal_y
+        self.vetor_x = vetor_x
+        self.vetor_y = vetor_y
 
         agora = datetime.now()
         timestamp = agora.strftime("%Y-%m-%d %H-%M")
@@ -1297,7 +1319,7 @@ class LaboratorioApp:
         self.lbl_instrucao.config(text=f"Processando {fim - inicio} frames...", fg="green")
         self.root.update()
 
-        self.frames_processados = []
+        self.frames_brutos = []
         self.indice_frame_processado = 0
         self.marcacoes_frames = {}
 
@@ -1306,21 +1328,7 @@ class LaboratorioApp:
             ret, frame = self.cap.read()
             if not ret:
                 continue
-
-            self.desenhar_grade_cartesiana(
-                frame=frame,
-                origem=origem,
-                sinal_x=sinal_x,
-                sinal_y=sinal_y,
-                pixels_por_unidade=self.pixels_por_unidade
-            )
-
-            tempo_seg = self.obter_tempo_do_frame(f)
-            self.desenhar_cronometro(frame, tempo_seg)
-
-            self.frames_processados.append((f, frame.copy()))
-
-        self.exportar_resultados(silencioso=True)
+            self.frames_brutos.append((f, frame.copy()))
 
         self.estado_atual = "VISUALIZANDO"
         self.modo_captura_config = None
@@ -1328,13 +1336,16 @@ class LaboratorioApp:
 
         self.bloquear_painel_configuracao()
         self.btn_exportar.config(state=tk.NORMAL)
+        self.btn_menos_grade.config(state=tk.NORMAL)
+        self.btn_mais_grade.config(state=tk.NORMAL)
+
+        self.aplicar_grade()
+        self.exportar_resultados(silencioso=True)
 
         self.lbl_instrucao.config(
             text="Processado. Use as setas para navegar. Clique no frame para marcar (t, x, y).",
             fg="#800080"
         )
-
-        self.mostrar_frame()
 
         messagebox.showinfo(
             "Sucesso!",

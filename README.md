@@ -149,7 +149,7 @@ d = distância do objeto até a gradação
 O fator usado é:
 
 ```text
-fator_paralaxe = (D - d) / d
+fator_paralaxe = (D - d) / D
 ```
 
 Esse fator é incorporado à escala espacial, afetando:
