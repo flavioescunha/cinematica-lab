@@ -317,7 +317,19 @@ pip install opencv-python pillow
 
 ## Como executar
 
-Execute o arquivo Python principal:
+### Opção 1 — Execução automática com verificação de dependências (recomendado para laboratórios escolares)
+
+Execute o script auxiliar `verificar_e_rodar.py`:
+
+```bash
+python verificar_e_rodar.py
+```
+
+Ele lista os arquivos `.py` da pasta, permite escolher qual versão executar (por exemplo, `cinematica_lab_3.py`), analisa os `imports` automaticamente, instala via `pip` eventuais bibliotecas ausentes (`opencv-python`, `Pillow` etc.) e inicia o programa em seguida.
+
+### Opção 2 — Execução direta
+
+Com as dependências já instaladas, execute diretamente o arquivo Python principal:
 
 ```bash
 python cinematica_lab_3.py
@@ -357,12 +369,14 @@ cinematica-lab/
 │
 ├── cinematica_lab_2.py
 ├── cinematica_lab_3.py
+├── verificar_e_rodar.py
 ├── Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf
 ├── LICENSE
 └── README.md
 ```
 
-O arquivo [`Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf`](Experimento%20de%20Lan%C3%A7amento%20Vertical%20ou%20Queda%20Livre%20-%20CADERNO.pdf) contém o roteiro experimental de referência alinhado ao fluxo de uso do programa.
+- O arquivo [`verificar_e_rodar.py`](verificar_e_rodar.py) verifica automaticamente os `imports` do script selecionado, instala dependências ausentes via `pip` e executa o aplicativo (útil em laboratórios escolares onde executáveis `.exe` são bloqueados).
+- O arquivo [`Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf`](Experimento%20de%20Lan%C3%A7amento%20Vertical%20ou%20Queda%20Livre%20-%20CADERNO.pdf) contém o roteiro experimental de referência alinhado ao fluxo de uso do programa.
 
 Após a execução, o programa criará automaticamente pastas de saída como:
 
