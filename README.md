@@ -358,8 +358,11 @@ cinematica-lab/
 ├── cinematica_lab_2.py
 ├── cinematica_lab_3.py
 ├── Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf
+├── LICENSE
 └── README.md
 ```
+
+O arquivo [`Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf`](Experimento%20de%20Lan%C3%A7amento%20Vertical%20ou%20Queda%20Livre%20-%20CADERNO.pdf) contém o roteiro experimental de referência alinhado ao fluxo de uso do programa.
 
 Após a execução, o programa criará automaticamente pastas de saída como:
 
@@ -472,6 +475,4 @@ flavioescunha@gmail.com
 
 ## Licença
 
-Este projeto pode ser distribuído conforme a licença definida no repositório.
-
-Caso ainda não exista uma licença, recomenda-se adicionar um arquivo `LICENSE` ao projeto.
+Este projeto está licenciado sob a **Licença MIT** — consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
