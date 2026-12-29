@@ -367,16 +367,25 @@ Um exemplo simples de organização do repositório:
 ```text
 cinematica-lab/
 │
+├── cinematica_lab.py
 ├── cinematica_lab_2.py
 ├── cinematica_lab_3.py
 ├── verificar_e_rodar.py
+├── Analise_Cinematica_PingPong_e_Gude.xlsx
+├── dados_brutos_81_posicoes.csv
+├── analise_ensaios_bancada.py
 ├── Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf
+├── resumo_pedidos_ia.md
+├── pedidos_literais_ia.md
 ├── LICENSE
 └── README.md
 ```
 
+- Os arquivos `cinematica_lab.py` (`v1`, `01/04/2026`) e `cinematica_lab_2.py` (`v2`) são mantidos no repositório para registro histórico da evolução do aplicativo; a versão principal recomendada para uso em sala de aula é `cinematica_lab_3.py` (`v3`).
 - O arquivo [`verificar_e_rodar.py`](verificar_e_rodar.py) verifica automaticamente os `imports` do script selecionado, instala dependências ausentes via `pip` e executa o aplicativo (útil em laboratórios escolares onde executáveis `.exe` são bloqueados).
+- Os arquivos [`Analise_Cinematica_PingPong_e_Gude.xlsx`](Analise_Cinematica_PingPong_e_Gude.xlsx) e [`analise_ensaios_bancada.py`](analise_ensaios_bancada.py) contêm, respectivamente, as **81 posições brutas** dos dois ensaios em bancada (`41` da bolinha de gude + `40` da bolinha de ping-pong) e o script Python reproduzível que recalcula todos os ajustes ($y \times t$ e $v \times t_{\text{médio}}$), o protocolo do caderno ($21$ quadros), os parâmetros de calibração ($D$, $d$, $S$) e a propagação de incertezas apresentados no artigo (`python analise_ensaios_bancada.py`).
 - O arquivo [`Experimento de Lançamento Vertical ou Queda Livre - CADERNO.pdf`](Experimento%20de%20Lan%C3%A7amento%20Vertical%20ou%20Queda%20Livre%20-%20CADERNO.pdf) contém o roteiro experimental de referência alinhado ao fluxo de uso do programa.
+- Os arquivos [`resumo_pedidos_ia.md`](resumo_pedidos_ia.md) e [`pedidos_literais_ia.md`](pedidos_literais_ia.md) documentam, para fins de relato metodológico e artigo científico, o histórico completo de pedidos feitos às IAs generativas (**Google Gemini**, **Microsoft 365 Copilot** e **Antigravity**) durante o desenvolvimento do aplicativo, incluindo análise de possíveis erros e versões dos modelos utilizadas.
 
 Após a execução, o programa criará automaticamente pastas de saída como:
 
